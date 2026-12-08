@@ -1,0 +1,6 @@
+telegram.org
+telegram.me
+t.me
+telesco.pe
+cdn.telegram.org
+web.telegram.org

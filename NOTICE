@@ -1,0 +1,40 @@
+Zapret-Linux
+============
+
+Copyright (c) 2026 Zapret-Linux contributors.
+
+This project is a Linux port of the strategy bundle and tooling from
+Flowseal/zapret-discord-youtube.
+
+Upstream components
+-------------------
+
+1. Flowseal/zapret-discord-youtube
+   https://github.com/Flowseal/zapret-discord-youtube
+   License: MIT
+   Used: strategies (general*.bat), host lists, ipset list, fake payloads,
+   hosts list, general project structure and behavior.
+
+2. bol-van/zapret
+   https://github.com/bol-van/zapret
+   License: MIT
+   Used: prebuilt nfqws binaries (v72.13) for linux-x86_64, linux-aarch64,
+   linux-armv7l; nfqws command-line interface and documentation.
+
+3. Sergeydigl3/zapret-discord-youtube-linux
+   https://github.com/Sergeydigl3/zapret-discord-youtube-linux
+   License: MIT
+   Used: ideas and proven patterns for nftables/iptables NFQUEUE rules,
+   connbytes packet limits, CLI layout, testing/auto-tune workflow.
+
+License
+-------
+
+MIT License. See LICENSE.txt.
+
+The bundled nfqws binaries are built from bol-van/zapret and are distributed
+under the same MIT license. The fake TLS/QUIC payload files originate from
+Flowseal/zapret-discord-youtube.
+
+No warranty. Use at your own risk. This software changes packet filtering
+rules and may affect network connectivity.

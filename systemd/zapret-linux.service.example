@@ -1,0 +1,21 @@
+[Unit]
+Description=Zapret-Linux — обход DPI для Discord/YouTube
+Documentation="file:///path/to/Zapret-Linux/README.md"
+After=network-online.target nss-lookup.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory="/path/to/Zapret-Linux"
+Environment="ZAPRET_DATA_DIR=/path/to/Zapret-Linux"
+Environment="ZAPRET_DATA_OWNER=youruser"
+ExecStart=/usr/bin/env bash "/path/to/Zapret-Linux/zapret.sh" run
+ExecStopPost=-/usr/bin/env ZAPRET_STOP_FROM_SYSTEMD=1 bash "/path/to/Zapret-Linux/zapret.sh" stop
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=15
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

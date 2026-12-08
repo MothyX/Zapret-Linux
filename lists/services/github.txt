@@ -1,0 +1,6 @@
+github.com
+github.io
+github.dev
+githubusercontent.com
+githubassets.com
+githubapp.com
