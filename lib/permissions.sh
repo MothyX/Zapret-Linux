@@ -241,14 +241,16 @@ _permissions_write_doas() {
 
 permissions_install() {
     if [[ "${ZAPRET_RUNNING_VIA_WRAPPER:-0}" == "1" ]]; then
-        die "permissions install нельзя запускать через passwordless-обёртку. Используйте: sudo ./zapret.sh permissions install"
+        err "permissions install нельзя запускать через passwordless-обёртку. Используйте: sudo ./zapret.sh permissions install"
+        return 1
     fi
     require_root
 
     local user owner
     user="${1:-$(_permissions_target_user)}"
     if [[ ! "$user" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || ! id -u -- "$user" >/dev/null 2>&1; then
-        die "Некорректный пользователь: $user"
+        err "Некорректный пользователь: $user"
+        return 1
     fi
     owner="$(stat -c '%U' "$DATA_ROOT" 2>/dev/null || echo unknown)"
     if [[ "$user" == "root" ]]; then
@@ -256,16 +258,17 @@ permissions_install() {
         warn "Укажите явно: sudo ./zapret.sh permissions install <user>"
     fi
 
-    _permissions_build_code_copy "$DATA_ROOT" || die "Не удалось создать root-owned копию кода."
+    _permissions_build_code_copy "$DATA_ROOT" || { err "Не удалось создать root-owned копию кода."; return 1; }
 
     info "Создаю обёртку: $PRIV_WRAPPER"
-    _permissions_write_wrapper "$user" "$DATA_ROOT" || die "Не удалось создать $PRIV_WRAPPER"
+    _permissions_write_wrapper "$user" "$DATA_ROOT" || { err "Не удалось создать $PRIV_WRAPPER"; return 1; }
 
     local configured=0
     if have sudo; then
         info "Настраиваю sudoers: $SUDOERS_FILE"
         if ! _permissions_write_sudoers "$user"; then
-            die "Не удалось настроить sudoers."
+            err "Не удалось настроить sudoers."
+            return 1
         fi
         configured=1
     fi
@@ -280,7 +283,8 @@ permissions_install() {
 
     if [[ "$configured" -eq 0 ]]; then
         rm -f "$PRIV_WRAPPER"
-        die "Не найдены sudo или doas. Установите sudo и повторите."
+        err "Не найдены sudo или doas. Установите sudo и повторите."
+        return 1
     fi
 
     ok "Безопасный запуск без пароля настроен для пользователя: $user"
@@ -434,7 +438,8 @@ permissions_command() {
 EOF
             ;;
         *)
-            die "Неизвестная команда permissions: $sub (см. permissions --help)"
+            err "Неизвестная команда permissions: $sub (см. permissions --help)"
+            return 1
             ;;
     esac
 }

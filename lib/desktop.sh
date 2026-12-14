@@ -121,14 +121,15 @@ desktop_install() {
         chmod +x "$ROOT/launch.sh" 2>/dev/null || true
     fi
     if [[ ! -x "$ROOT/launch.sh" ]]; then
-        die "Не найден исполняемый $ROOT/launch.sh"
+        err "Не найден исполняемый $ROOT/launch.sh"
+        return 1
     fi
 
     info "Создаю ярлык на рабочем столе: $desktop_file"
-    _desktop_write_file "$desktop_file" "$user" "$group" || die "Не удалось создать ярлык на рабочем столе."
+    _desktop_write_file "$desktop_file" "$user" "$group" || { err "Не удалось создать ярлык на рабочем столе."; return 1; }
 
     info "Создаю ярлык в меню приложений: $apps_file"
-    _desktop_write_file "$apps_file" "$user" "$group" || die "Не удалось создать ярлык в меню."
+    _desktop_write_file "$apps_file" "$user" "$group" || { err "Не удалось создать ярлык в меню."; return 1; }
 
     if have gio; then
         _desktop_as_user "$user" gio set "$desktop_file" metadata::trusted true >/dev/null 2>&1 || true
@@ -214,7 +215,8 @@ desktop_command() {
 EOF
             ;;
         *)
-            die "Неизвестная команда desktop: $sub (см. desktop --help)"
+            err "Неизвестная команда desktop: $sub (см. desktop --help)"
+            return 1
             ;;
     esac
 }

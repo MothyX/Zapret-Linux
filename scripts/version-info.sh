@@ -12,7 +12,7 @@ else
 fi
 
 if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]; then
-    echo "Некорректная версия: '$VERSION' (ожидается 1.0.0, 1.0.0.beta, 1.0.0-alpha.1 и т.п.)" >&2
+    echo "Некорректная версия: '$VERSION' (ожидается 1.0.0, 1.0.0-rc.1, 1.0.0-alpha.1 и т.п.)" >&2
     exit 1
 fi
 
@@ -29,7 +29,6 @@ if [[ -n "$PRE" ]]; then
     PRERELEASE="true"
     case "${PRE,,}" in
         alpha*|a[0-9]*) CHANNEL="alpha" ;;
-        beta*|b[0-9]*)  CHANNEL="beta" ;;
         rc*|rc[0-9]*)   CHANNEL="rc" ;;
         test*|t[0-9]*)  CHANNEL="test" ;;
         dev*)           CHANNEL="dev" ;;

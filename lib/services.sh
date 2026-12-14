@@ -3,6 +3,8 @@
 [[ -n "${_SERVICES_SH_LOADED:-}" ]] && return 0
 _SERVICES_SH_LOADED=1
 
+_services_error() { err "$*"; return 1; }
+
 SERVICES_DIR="${SERVICES_DIR:-$LISTS/services}"
 
 services_ensure_dir() {
@@ -142,16 +144,16 @@ EOF
 
 services_create() {
     local name="${1:-}"
-    _service_valid_name "$name" || die "Некорректное имя сервиса: '$name' (разрешены A-Z, a-z, 0-9, точка, дефис, подчёркивание)"
-    services_ensure_dir || die "Не удалось создать $SERVICES_DIR"
+    _service_valid_name "$name" || { _services_error "Некорректное имя сервиса: '$name' (разрешены A-Z, a-z, 0-9, точка, дефис, подчёркивание)"; return 1; }
+    services_ensure_dir || { _services_error "Не удалось создать $SERVICES_DIR"; return 1; }
 
     local enabled="$SERVICES_DIR/$name.txt"
     local disabled="$SERVICES_DIR/$name.txt.disabled"
     if [[ -L "$enabled" || -L "$disabled" ]]; then
-        die "Отказ: файл сервиса '$name' — символическая ссылка."
+        _services_error "Отказ: файл сервиса '$name' — символическая ссылка."; return 1
     fi
     if [[ -f "$enabled" || -f "$disabled" ]]; then
-        die "Сервис '$name' уже существует."
+        _services_error "Сервис '$name' уже существует."; return 1
     fi
 
     _services_create_header "$name" "$enabled"
@@ -163,62 +165,62 @@ services_create() {
 
 services_enable() {
     local name="${1:-}"
-    _service_valid_name "$name" || die "Некорректное имя сервиса: '$name'"
-    services_ensure_dir || die "Не удалось создать $SERVICES_DIR"
+    _service_valid_name "$name" || { _services_error "Некорректное имя сервиса: '$name'"; return 1; }
+    services_ensure_dir || { _services_error "Не удалось создать $SERVICES_DIR"; return 1; }
 
     local enabled="$SERVICES_DIR/$name.txt"
     local disabled="$SERVICES_DIR/$name.txt.disabled"
 
     if [[ -L "$enabled" || -L "$disabled" ]]; then
-        die "Отказ: файл сервиса '$name' — символическая ссылка."
+        _services_error "Отказ: файл сервиса '$name' — символическая ссылка."; return 1
     fi
     if [[ -f "$enabled" ]]; then
         info "Сервис '$name' уже включён."
     elif [[ -f "$disabled" ]]; then
-        mv -f "$disabled" "$enabled" || die "Не удалось включить '$name'."
+        mv -f "$disabled" "$enabled" || { _services_error "Не удалось включить '$name'."; return 1; }
         chmod 644 "$enabled" 2>/dev/null || true
         data_chown "$enabled"
         ok "Сервис включён: $name"
     else
-        die "Сервис '$name' не найден. Создайте: $(basename "$SELF") services create $name"
+        _services_error "Сервис '$name' не найден. Создайте: $(basename "$SELF") services create $name"; return 1
     fi
     services_sync
 }
 
 services_disable() {
     local name="${1:-}"
-    _service_valid_name "$name" || die "Некорректное имя сервиса: '$name'"
-    services_ensure_dir || die "Не удалось создать $SERVICES_DIR"
+    _service_valid_name "$name" || { _services_error "Некорректное имя сервиса: '$name'"; return 1; }
+    services_ensure_dir || { _services_error "Не удалось создать $SERVICES_DIR"; return 1; }
 
     local enabled="$SERVICES_DIR/$name.txt"
     local disabled="$SERVICES_DIR/$name.txt.disabled"
 
     if [[ -L "$enabled" || -L "$disabled" ]]; then
-        die "Отказ: файл сервиса '$name' — символическая ссылка."
+        _services_error "Отказ: файл сервиса '$name' — символическая ссылка."; return 1
     fi
     if [[ -f "$enabled" ]]; then
         rm -f "$disabled"
-        mv -f "$enabled" "$disabled" || die "Не удалось выключить '$name'."
+        mv -f "$enabled" "$disabled" || { _services_error "Не удалось выключить '$name'."; return 1; }
         chmod 644 "$disabled" 2>/dev/null || true
         data_chown "$disabled"
         ok "Сервис выключен: $name"
     elif [[ -f "$disabled" ]]; then
         info "Сервис '$name' уже выключен."
     else
-        die "Сервис '$name' не найден."
+        _services_error "Сервис '$name' не найден."; return 1
     fi
     services_sync
 }
 
 services_toggle() {
     local name="${1:-}"
-    _service_valid_name "$name" || die "Некорректное имя сервиса: '$name'"
+    _service_valid_name "$name" || { _services_error "Некорректное имя сервиса: '$name'"; return 1; }
     if service_is_enabled "$name"; then
         services_disable "$name"
     elif [[ -f "$SERVICES_DIR/$name.txt.disabled" ]]; then
         services_enable "$name"
     else
-        die "Сервис '$name' не найден."
+        _services_error "Сервис '$name' не найден."; return 1
     fi
 }
 
@@ -263,18 +265,18 @@ services_disable_all() {
 services_add() {
     local name="${1:-}"
     shift || true
-    _service_valid_name "$name" || die "Некорректное имя сервиса: '$name'"
-    [[ $# -gt 0 ]] || die "Укажите хотя бы один домен: $(basename "$SELF") services add $name example.com"
-    services_ensure_dir || die "Не удалось создать $SERVICES_DIR"
+    _service_valid_name "$name" || { _services_error "Некорректное имя сервиса: '$name'"; return 1; }
+    [[ $# -gt 0 ]] || { _services_error "Укажите хотя бы один домен: $(basename "$SELF") services add $name example.com"; return 1; }
+    services_ensure_dir || { _services_error "Не удалось создать $SERVICES_DIR"; return 1; }
 
     local enabled="$SERVICES_DIR/$name.txt"
     local disabled="$SERVICES_DIR/$name.txt.disabled"
 
     if [[ -L "$enabled" || -L "$disabled" ]]; then
-        die "Отказ: файл сервиса '$name' — символическая ссылка."
+        _services_error "Отказ: файл сервиса '$name' — символическая ссылка."; return 1
     fi
     if [[ -f "$disabled" ]]; then
-        mv -f "$disabled" "$enabled" || die "Не удалось включить '$name'."
+        mv -f "$disabled" "$enabled" || { _services_error "Не удалось включить '$name'."; return 1; }
         info "Сервис '$name' был выключен — включаю."
     fi
     if [[ ! -f "$enabled" ]]; then
@@ -291,7 +293,7 @@ services_add() {
         if grep -Fqx -- "$d" "$enabled" 2>/dev/null; then
             info "Уже есть в '$name': $d"
         else
-            printf '%s\n' "$d" >> "$enabled" || die "Не удалось записать $enabled"
+            printf '%s\n' "$d" >> "$enabled" || { _services_error "Не удалось записать $enabled"; return 1; }
             ok "Добавлено в '$name': $d"
             ((added++)) || true
         fi
@@ -304,14 +306,14 @@ services_add() {
 
 services_edit() {
     local name="${1:-}"
-    _service_valid_name "$name" || die "Некорректное имя сервиса: '$name'"
+    _service_valid_name "$name" || { _services_error "Некорректное имя сервиса: '$name'"; return 1; }
     local file
     if file="$(_service_enabled_path "$name")"; then
         :
     elif file="$(_service_disabled_path "$name")"; then
         info "Сервис '$name' выключен; редактируется выключенный файл."
     else
-        die "Сервис '$name' не найден."
+        _services_error "Сервис '$name' не найден."; return 1
     fi
 
     edit_user_file "$file"
@@ -321,10 +323,10 @@ services_edit() {
 services_remove() {
     local name="${1:-}"
     local force="${2:-}"
-    _service_valid_name "$name" || die "Некорректное имя сервиса: '$name'"
+    _service_valid_name "$name" || { _services_error "Некорректное имя сервиса: '$name'"; return 1; }
     local enabled="$SERVICES_DIR/$name.txt"
     local disabled="$SERVICES_DIR/$name.txt.disabled"
-    [[ -f "$enabled" || -f "$disabled" ]] || die "Сервис '$name' не найден."
+    [[ -f "$enabled" || -f "$disabled" ]] || { _services_error "Сервис '$name' не найден."; return 1; }
 
     if [[ "$force" != "--force" ]]; then
         local ans
@@ -847,7 +849,7 @@ services_command() {
 EOF
             ;;
         *)
-            die "Неизвестная команда services: $sub (см. services --help)"
+            _services_error "Неизвестная команда services: $sub (см. services --help)"; return 1
             ;;
     esac
 }

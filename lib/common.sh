@@ -55,7 +55,6 @@ version_channel() {
     fi
     case "${pre,,}" in
         alpha*|a[0-9]*) echo "alpha" ;;
-        beta*|b[0-9]*)  echo "beta" ;;
         rc*)            echo "rc" ;;
         test*|t[0-9]*)  echo "test" ;;
         dev*)           echo "dev" ;;
